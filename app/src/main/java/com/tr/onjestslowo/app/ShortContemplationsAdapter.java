@@ -1,33 +1,39 @@
 package com.tr.onjestslowo.app;
 
+import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.ImageButton;
 import android.widget.TextView;
+import android.widget.PopupMenu;
+
+import androidx.appcompat.view.ContextThemeWrapper;
 
 import com.tr.onjestslowo.model.ShortContemplationsFile;
+import com.tr.onjestslowo.service.PdfViewer;
+import com.tr.onjestslowo.service.ShortContemplationDataSource;
 import com.tr.tools.DateHelper;
 
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 
-/**
- * Created by bpl2111 on 2016-05-02.
- */
 public class ShortContemplationsAdapter extends ArrayAdapter<ShortContemplationsFile> {
 
     Context mContext;
     ArrayList<ShortContemplationsFile> mObjectList;
-    //int mLayoutId;
+    ShortContemplationDataSource mShortContemplationDS;
 
     public ShortContemplationsAdapter(Context context, ArrayList<ShortContemplationsFile> objectList)
     {
         super(context,0);
         mContext=context;
         mObjectList = objectList;
-        //mLayoutId = layoutId;
+        mShortContemplationDS = new ShortContemplationDataSource(context);
     }
 
     public int getCount()
@@ -51,7 +57,6 @@ public class ShortContemplationsAdapter extends ArrayAdapter<ShortContemplations
         TextView subtitleView=(TextView)view.findViewById(R.id.list_item_subtitle);
         TextView isCurrentView=(TextView)view.findViewById(R.id.list_item_is_current);
 
-        // Set the Sender number and smsBody to respective TextViews
         titleView.setText(getStartEndDateString(fileObject));
         subtitleView.setText(getStartDateString(fileObject));
         if (DateHelper.isInRange(DateHelper.getToday(), fileObject.FirstDate, fileObject.LastDate))
@@ -59,9 +64,35 @@ public class ShortContemplationsAdapter extends ArrayAdapter<ShortContemplations
         else
             isCurrentView.setVisibility(View.GONE);
 
+        ImageButton menuButton = view.findViewById(R.id.menu_button);
+
+        menuButton.setOnClickListener(v ->  showPopupMenu(menuButton, fileObject));
+
         return view;
     }
 
+    private void showPopupMenu(View view, ShortContemplationsFile fileObject) {
+        ContextThemeWrapper wrapper = new ContextThemeWrapper(mContext, R.style.ActionBarMenu);
+        // see we use wrapper, not the mContext - in order to style the menu
+        PopupMenu popupMenu = new PopupMenu(wrapper, view);
+
+        popupMenu.getMenuInflater().inflate(R.menu.short_menu, popupMenu.getMenu());
+        popupMenu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_delete_short) {
+                try {
+                    mShortContemplationDS.delete(fileObject.FileName);
+                    mObjectList.remove(fileObject);
+                } catch (IOException ignore) {
+                }
+                notifyDataSetChanged();
+            } else if (item.getItemId() == R.id.action_open_short) {
+                // todo TR - stop type casting
+                PdfViewer.getInstance((Activity)mContext).showFileIfExists(fileObject.FilePath);
+            }
+            return true;
+        });
+        popupMenu.show();
+    }
     private String getStartEndDateString(ShortContemplationsFile fileObject) {
 
         return "Rozważania "+DateHelper.periodToShortestString(fileObject.FirstDate, fileObject.LastDate);
@@ -69,7 +100,7 @@ public class ShortContemplationsAdapter extends ArrayAdapter<ShortContemplations
 
     private String getStartDateString(ShortContemplationsFile fileObject) {
         // Sunday, 24 April 2016
-        SimpleDateFormat dateFormat = new SimpleDateFormat("EEEE, d MMMM yyyy");
+        @SuppressLint("SimpleDateFormat") SimpleDateFormat dateFormat = new SimpleDateFormat("EEEE, d MMMM yyyy");
 
         return dateFormat.format(fileObject.FirstDate);
     }

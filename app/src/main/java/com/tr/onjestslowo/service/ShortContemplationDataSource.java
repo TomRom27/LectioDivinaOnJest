@@ -7,26 +7,23 @@ import com.tr.tools.IOHelper;
 
 import java.io.File;
 import java.io.FileFilter;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.regex.Pattern;
 
-/**
- * Created by bpl2111 on 2016-04-19.
- */
 public class ShortContemplationDataSource {
-    private Context context;
+    private final Context context;
 
     public ShortContemplationDataSource(Context context) {
         this.context = context;
     }
 
-    public String defaultDestinationFolder() {
+    protected String defaultDestinationFolder() {
         String folder = IOHelper.getExternalPublicDownloadDir(context);
-        if (folder!= null)
+        if (folder != null)
             return folder;
         else
             return IOHelper.getSystemDefaultDownloadDir(context);
@@ -36,7 +33,7 @@ public class ShortContemplationDataSource {
             throws Exception {
 
 
-        ArrayList<ShortContemplationsFile> list = new ArrayList<ShortContemplationsFile>();
+        ArrayList<ShortContemplationsFile> list = new ArrayList<>();
 
         File directory = new File(path);
         if (directory.exists() && directory.isDirectory()) {
@@ -46,9 +43,7 @@ public class ShortContemplationDataSource {
                 public boolean accept(File file) {
                     p.matcher(file.getName()).matches();
 
-
                     return p.matcher(file.getName()).matches();
-
                 }
             });
             for (File f : flists)
@@ -62,6 +57,12 @@ public class ShortContemplationDataSource {
         return getAllFrom(defaultDestinationFolder());
     }
 
+    public void delete(String fileName) throws IOException {
+        String destinationPath = defaultDestinationFolder();
+
+        Files.delete(java.nio.file.Paths.get(destinationPath, fileName));
+    }
+
     public void saveFromStream(String fileName, InputStream input) throws IOException {
         String destinationPath = defaultDestinationFolder();
 
@@ -72,13 +73,15 @@ public class ShortContemplationDataSource {
 
         OutputStream output = null;
         try {
-            output = new FileOutputStream(combine(destinationPath, fileName));
+            output = Files.newOutputStream(java.nio.file.Paths.get(destinationPath, fileName));
 
             byte data[] = new byte[4096];
             int count;
             while ((count = input.read(data)) != -1) {
                 output.write(data, 0, count);
             }
+        } catch (Exception ex) {
+            throw ex;
         } finally {
             try {
                 if (output != null)

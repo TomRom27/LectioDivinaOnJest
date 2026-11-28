@@ -4,21 +4,25 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
-import android.app.ActionBar;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.AsyncTask;
-import android.support.design.widget.TabLayout;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v4.app.Fragment;
-import android.support.v4.app.FragmentManager;
-import android.support.v4.app.FragmentPagerAdapter;
-import android.os.Bundle;
-import android.support.v4.view.ViewPager;
+import com.google.android.material.tabs.TabLayout;
 
-import android.support.v7.widget.Toolbar;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentPagerAdapter;
+import android.os.Bundle;
+
+import androidx.fragment.app.FragmentStatePagerAdapter;
+import androidx.viewpager.widget.PagerAdapter;
+import androidx.viewpager.widget.ViewPager;
+
+import androidx.appcompat.widget.Toolbar;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -53,12 +57,12 @@ public class ReadingsActivity extends AppCompatActivity
     private static String ARG_ZOOM_VISIBLE = "ZoomVisible";
     private static String ARG_IS_THEME_NIGHT = "ThemeNight";
     /**
-     * The {@link android.support.v4.view.PagerAdapter} that will provide
+     * The {@link PagerAdapter} that will provide
      * fragments for each of the sections. We use a
      * {@link FragmentPagerAdapter} derivative, which will keep every
      * loaded fragment in memory. If this becomes too memory intensive, it
      * may be best to switch to a
-     * {@link android.support.v4.app.FragmentStatePagerAdapter}.
+     * {@link FragmentStatePagerAdapter}.
      */
 
     Boolean mMenuEnabled;
@@ -93,7 +97,7 @@ public class ReadingsActivity extends AppCompatActivity
         setSupportActionBar(toolbar);
 
         // customize action bar (app title bar)
-        android.support.v7.app.ActionBar actionBar = getSupportActionBar();
+        androidx.appcompat.app.ActionBar actionBar = getSupportActionBar();
         // set to display title and subtitle only
         actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_TITLE);
         // set sub-title
@@ -271,30 +275,9 @@ public class ReadingsActivity extends AppCompatActivity
     private void initiateApp() {
         AppPreferences appPreferences = AppPreferences.getInstance(this);
 
-        // set and save default download path
-//        OnJestPreferences prefs = appPreferences.get();
-//        ShortContemplationDataSource ds = new ShortContemplationDataSource(this);
-//        prefs.ShortContemplationDownloadPath = ds.defaultDestinationFolder();
-//
-//        Logger.debug(LOG_TAG, "Saving path for short contemplations as: " + prefs.ShortContemplationDownloadPath);
-//        appPreferences.setShortContemplationDownloadPath(prefs.ShortContemplationDownloadPath);
-        setDefaultShortContemplationDownloadPath(this, appPreferences);
-
         // show info
         showAboutLectio();
         appPreferences.setAppFirstLaunch(false);
-    }
-
-
-    private String setDefaultShortContemplationDownloadPath(Context context, AppPreferences appPreferences) {
-        OnJestPreferences prefs = appPreferences.get();
-        ShortContemplationDataSource ds = new ShortContemplationDataSource(context);
-        prefs.ShortContemplationDownloadPath = ds.defaultDestinationFolder();
-
-        Logger.debug(LOG_TAG, "Saving path for short contemplations as: " + prefs.ShortContemplationDownloadPath);
-        appPreferences.setShortContemplationDownloadPath(prefs.ShortContemplationDownloadPath);
-
-        return prefs.ShortContemplationDownloadPath;
     }
 
     private void showAboutLectio() {
@@ -327,7 +310,7 @@ public class ReadingsActivity extends AppCompatActivity
     //<editor-fold getAppStatsConfirmation related >
     private void getAppStatsConfirmation(View parentView) {
         // stats info is displayed as pop-up i.e. it is not separate activity
-        // so we must prepare current axtivity for it
+        // so we must prepare current activity for it
 
 
         // inflate the layout of the popup window
@@ -437,7 +420,7 @@ public class ReadingsActivity extends AppCompatActivity
 
         // apply theme
         setAppTheme();
-        // udpdate menu
+        // update menu
         onPrepareOptionsMenu(mMenu);
         // save to
         AppPreferences.getInstance(this).setLastThemeNight(mIsThemeNight);
@@ -616,11 +599,9 @@ public class ReadingsActivity extends AppCompatActivity
                         prefs.UseProxy, prefs.ProxyHost, prefs.ProxyPort, prefs.UseURI2, prefs.ShowDownloadErrors);
 
                 if (prefs.DownloadShortContemplation) {
-                    ensureShortContemplationDownloadPath(appPreferences, prefs);
-
                     Logger.debug(LOG_TAG, "Downloading current short contemplations");
                     refreshResult.ShortContemplationsFilename = mActivity.get().
-                            mReadingService.downloadCurrentShortContemplations(prefs.UseProxy, prefs.ProxyHost, prefs.ProxyPort, prefs.ShortContemplationDownloadPath);
+                            mReadingService.downloadCurrentShortContemplations(prefs.UseProxy, prefs.ProxyHost, prefs.ProxyPort);
                 } else
                     Logger.debug(LOG_TAG, "Skipped to download short contemplations");
 
@@ -639,12 +620,6 @@ public class ReadingsActivity extends AppCompatActivity
                 // UI operations can be continued in the OnPostExecute only!!!
             }
             return refreshResult;
-        }
-
-        private void ensureShortContemplationDownloadPath(AppPreferences appPreferences, OnJestPreferences prefs) {
-            if (prefs.ShortContemplationDownloadPath == null || prefs.ShortContemplationDownloadPath.isEmpty()) {
-                prefs.ShortContemplationDownloadPath = mActivity.get().setDefaultShortContemplationDownloadPath(mActivity.get(), appPreferences);
-            }
         }
 
         protected void onPostExecute(RefreshResult refreshResult) {
